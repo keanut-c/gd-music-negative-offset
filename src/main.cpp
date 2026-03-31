@@ -98,12 +98,12 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
     FMOD::Sound* preloadMusic(gd::string path, bool noRelease, int musicID) {
         // Prepare for convertion to delayed audio
         int delayMs = getAudioDelayMs();
-        gd::string fullPath = CCFileUtils::sharedFileUtils()->fullPathForFilename(path.c_str(), false);
-        std::filesystem::path tmpFullPath = AudioConverter::generateOutputPath(path, fmt::format("gd_delayed_{}", delayMs));
+        const gd::string fullPath = CCFileUtils::sharedFileUtils()->fullPathForFilename(path.c_str(), false);
+        const std::filesystem::path tmpFullPath = AudioConverter::generateOutputPath(path, fmt::format("gd_delayed_{}", delayMs));
 
         // Only generate delayed file if doesn't already exist
         if (!std::filesystem::exists(tmpFullPath)) {
-            std::string wavPath = AudioConverter::convert(fullPath, tmpFullPath, delayMs);
+            AudioConverter::convert(fullPath, tmpFullPath.string(), delayMs);
         }
 
         // Use delayed temp file for loading
