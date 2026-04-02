@@ -7,8 +7,10 @@
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/modify/FMODAudioEngine.hpp>
 #include <cstdint>
+#include <filesystem>
+#include <exception>
 
-#include "audio_utils.hpp"
+#include "audio_utils.h"
 
 /**
  * Brings cocos2d and all Geode namespaces to the current scope.
@@ -21,13 +23,6 @@ using namespace geode::prelude;
  */
 int getAudioDelayMs() {
     return Mod::get()->getSettingValue<int64_t>("audio-delay-ms");
-}
-
-/**
- * Get the configured audio delay in seconds from mod settings
- */
-float getAudioDelaySeconds() {
-    return static_cast<float>(getAudioDelayMs()) / 1000.0f;
 }
 
 /**
@@ -96,23 +91,61 @@ class $modify(AudioDelayMoreOptionsLayer, MoreOptionsLayer) {
 class $modify(MyFMODAudioEngine, FMODAudioEngine) {
 
     FMOD::Sound* preloadMusic(gd::string path, bool noRelease, int musicID) {
-        // Prepare for convertion to delayed audio
-        int delayMs = getAudioDelayMs();
-        const gd::string fullPath = CCFileUtils::sharedFileUtils()->fullPathForFilename(path.c_str(), false);
-        const std::filesystem::path tmpFullPath = AudioConverter::generateOutputPath(path, fmt::format("gd_delayed_{}", delayMs));
+        // Get the audio delay to apply
+        const int delayMs = getAudioDelayMs();
 
-        // Only generate delayed file if doesn't already exist
-        if (!std::filesystem::exists(tmpFullPath)) {
-            AudioConverter::convert(fullPath, tmpFullPath.string(), delayMs);
+        // Resolve full file path for the given filename
+        const gd::string fullPath = CCFileUtils::sharedFileUtils()->fullPathForFilename(path.c_str(), false);
+        if (fullPath.empty()) {
+            log::error("Failed to resolve music path '{}'", path);
+            return nullptr;
         }
 
-        // Use delayed temp file for loading
-        auto sound = FMODAudioEngine::preloadMusic(
+        // Resolve output path for delayed audio
+        const std::string tmpPath = AudioConverter::generateOutputPath(
+            path,
+            fmt::format("gd_delayed_{}", delayMs)
+        );
+        if (tmpPath.empty()) {
+            log::error("Failed to build temporary output path for '{}'", path);
+            return nullptr;
+        }
+
+        // Check if the delayed version already exists for use, else create it by convertion
+        const std::filesystem::path tmpFullPath(tmpPath);
+        std::error_code ec;
+        const bool delayedExists = std::filesystem::exists(tmpFullPath, ec);
+        if (ec) {
+            log::error("Failed to check delayed file existence: {}", ec.message());
+            return nullptr;
+        }
+        if (!delayedExists) {
+            auto result = AudioConverter::convert(
+                this->m_system,
+                fullPath,
+                tmpFullPath.string(),
+                static_cast<uint64_t>(delayMs)
+            );
+            if (!result.ok) {
+                if (result.fmodCode != FMOD_OK) {
+                    log::error(
+                        "Failed to convert delayed audio: {} (FMOD={})",
+                        result.message,
+                        static_cast<int>(result.fmodCode)
+                    );
+                } else {
+                    log::error("Failed to convert delayed audio: {}", result.message);
+                }
+                return nullptr;
+            }
+        }
+
+        // Load the delayed audio file as music
+        return FMODAudioEngine::preloadMusic(
             gd::string(tmpFullPath.string()),
             noRelease,
             musicID
         );
-        return sound;
     }
 };
 

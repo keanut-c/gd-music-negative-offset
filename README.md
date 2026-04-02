@@ -7,21 +7,13 @@ You would like to use it if **you feel your clicks performed too early (like whe
 
 <img src="logo.png" width="150" alt="Audio Offset Mod Logo" />
 
-**Notes:**
-
-- The delay **ONLY** affects level music during gameplay
-- It does **NOT** affect:
-  - Editor music
-  - Sound effects (SFX)
-  - Menu music
-- The delay is applied once when the level starts and persists until you quit or reset
-
 ## How It Works
 
 The delay is applied by generating a delayed copy of the level music (prepends silence) and preloading that delayed audio for playback. Additionally, popup actions inside `OffsetCalcPopup` are delayed to keep the UI flow consistent with the configured offset.
 
+Main hooks (Geode modify):
+
 ```cpp
-// Main hooks (Geode modify):
 // - AudioDelayMoreOptionsLayer::init/goToPage
 //   (show/hide label on audio settings page 5)
 // - MyFMODAudioEngine::preloadMusic
@@ -34,38 +26,47 @@ Key points:
 - `audio-delay-ms` settings parameter
 - Adds a delay label on audio options page 5 next to "Song Offset (MS)".
 - Generates a delayed WAV version of the level song (prepends silence) and preloads it for playback. Saves it to `tmp` system location
+  - read by chunks via FMOD
+  - convert to PCM16
+  - save on disk with dr_wav.h
 - **Additionally updates OffsetCalcPopup mod:**
 Delays actions inside `OffsetCalcPopup` via `CCDelayTime` based on the configured offset.
 
+**Notes:**
+- on-the-fly prepend a silence to FMOD::Sound is almost impossible approach: either
+  1) slow to read whole sound,
+  2) no way to persist such prepended audio as SoundGroup,
+  3) DSP Delay loses part of audio if played in the middle
+- Tried `miniaudio.h`, `AudioFile.h`, preferred `dr_wav.h` to make it simple enough;
+- Decided to perform PCM16 convertion, but without it code could be a little simplier.
 
 ## Build Instructions
 
-### Prerequisites
+Prerequisites:
 
 - [Geode SDK](https://geode-sdk.org/) installed and configured (see it on how to manage project in IDE)
 - [Geode CLI](https://github.com/geode-sdk/cli) installed
 - CMake 3.21 or higher
 - C++23 compatible compiler
 
-## Troubleshooting
+Then:
 
-### The delay isn't working
-- Make sure the delay value is set above 0ms in settings
-- Check that you're testing in a level, not the editor
-- Verify the mod is enabled in the Geode mods list
+```
+geode build
+# or
+cmake -B build -G Ninja
+cmake --build build --config RelWithDebInfo
+```
 
-### Build errors
-- Ensure `GEODE_SDK` environment variable is set correctly
-- Verify you have the correct Geode SDK version (5.0.0+)
-- Make sure CMake can find the Geode SDK
+---
+
+> things below written with AI probably or not i don't remember
 
 ## Resources
 
-- [Geode SDK Documentation](https://docs.geode-sdk.org/)
-- [Geode SDK Source Code](https://github.com/geode-sdk/geode/)
+- [Geode SDK Documentation](https://docs.geode-sdk.org/), [github](https://github.com/geode-sdk/geode/)
 - [Geode CLI](https://github.com/geode-sdk/cli)
-- [GD Bindings](https://github.com/geode-sdk/bindings/)
-- [DevTools Mod](https://github.com/geode-sdk/DevTools)
+- Mod [kingminer7/AudioOffsetCalculator](https://github.com/kingminer7/audiooffsetcalculator)
 
 ## License
 

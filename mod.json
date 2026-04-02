@@ -5,9 +5,9 @@
 		"android": "2.2081",
 		"mac": "2.2081"
 	},
-	"id": "asdalion.gd-music-negative-offset",
+	"id": "asdalion.music-negative-offset",
 	"name": "Negative Offset / Audio Delay",
-	"version": "v1.0.0",
+	"version": "v1.0.1",
 	"developer": "asdalion",
 	"description": "Adds a configurable negative offset (audio delay) to level music playback",
 	"links": {
