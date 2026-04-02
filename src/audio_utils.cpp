@@ -1,22 +1,12 @@
 #include "audio_utils.h"
 
 #include <Geode/loader/Log.hpp>
-
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <ctime>
+#include <fmod_errors.h>
 #include <filesystem>
-#include <limits>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <vector>
 
-#include <fmod_errors.h>
 
 #define DR_WAV_IMPLEMENTATION
 #include "dr_wav.h"

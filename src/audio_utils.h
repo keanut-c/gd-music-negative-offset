@@ -1,8 +1,6 @@
 #pragma once
 
-#include <cstdint>
 #include <string>
-
 #include <fmod.hpp>
 
 struct ConversionResult {

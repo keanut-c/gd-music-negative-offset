@@ -8,7 +8,6 @@
 #include <Geode/modify/FMODAudioEngine.hpp>
 #include <cstdint>
 #include <filesystem>
-#include <exception>
 
 #include "audio_utils.h"
 
@@ -68,7 +67,6 @@ class $modify(AudioDelayMoreOptionsLayer, MoreOptionsLayer) {
         }
 
         getChildByID("main-layer")->addChild(m_fields->delayDisplay);
-        // this->updateLayout();
 
         return true;
     }
