@@ -42,7 +42,7 @@ class $modify(NegativeOffsetPlayLayer, PlayLayer) {
         const int previousDelay = g_audioDelayMs;
 
         g_audioDelayMs = delayMs;
-        m_levelSettings->m_songOffset = 0.f;
+        m_levelSettings->m_songOffset = -2.f * originalOffset;
 
         PlayLayer::prepareMusic(dontWait);
 
