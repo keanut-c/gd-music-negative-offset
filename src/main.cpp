@@ -108,12 +108,25 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
                 static_cast<uint64_t>(g_audioDelayMs)
             );
 
-            if (!result.ok) {
-                log::error(
-                    "Failed to pad level music: {}",
-                    result.message
-                );
+           
+        if (!result.ok) {
+            log::error(
+                "Failed to pad level music: {}",
+                result.message
+            );
 
-                return FMODAudioEngine::preloadMusic(
-                    path, noRelease, musicID
-                );
+            return FMODAudioEngine::preloadMusic(
+                path,
+                noRelease,
+                musicID
+            );
+        }
+    }
+
+    return FMODAudioEngine::preloadMusic(
+        tmpFullPath.string(),
+        noRelease,
+        musicID
+    );
+}
+};
