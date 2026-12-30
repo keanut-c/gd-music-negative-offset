@@ -25,7 +25,7 @@ class $modify(NegativeOffsetPlayLayer, PlayLayer) {
 
         const float originalOffset = m_levelSettings->m_songOffset;
 
-        if (originalOffset >= 0.f) {
+        if (originalOffset >= -0.04.f) {
             PlayLayer::prepareMusic(dontWait);
             return;
         }
