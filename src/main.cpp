@@ -57,25 +57,24 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
                 static_cast<uint64_t>(delayMs)
             );
 
-            if (!result.ok) {
-                if (result.fmodCode != FMOD_OK) {
-                    log::error(
-                        "Failed to convert delayed audio: {} (FMOD={})",
-                        result.message,
-                        static_cast<int>(result.fmodCode)
-                    );
-                } else {
-                    log::error("Failed to convert delayed audio: {}", result.message);
-                }
+        if (!result.ok) {
+            log::error(
+                "Failed to pad level music: {}",
+                result.message
+            );
 
-                return nullptr;
-            }
+            return FMODAudioEngine::preloadMusic(
+                path,
+                noRelease,
+                musicID
+            );
         }
-
-        return FMODAudioEngine::preloadMusic(
-            tmpFullPath.string(),
-            noRelease,
-            musicID
-        );
     }
+
+    return FMODAudioEngine::preloadMusic(
+        tmpFullPath.string(),
+        noRelease,
+        musicID
+    );
+}
 };
