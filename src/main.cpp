@@ -1,7 +1,9 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/modify/FMODAudioEngine.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -10,13 +12,56 @@
 
 using namespace geode::prelude;
 
-int getAudioDelayMs() {
-    return Mod::get()->getSettingValue<int64_t>("audio-delay-ms");
+namespace {
+    int g_audioDelayMs = 0;
 }
 
+class $modify(NegativeOffsetPlayLayer, PlayLayer) {
+    void prepareMusic(bool dontWait) {
+        if (!m_levelSettings) {
+            PlayLayer::prepareMusic(dontWait);
+            return;
+        }
+
+        const float originalOffset = m_levelSettings->m_songOffset;
+
+        if (originalOffset >= 0.f) {
+            PlayLayer::prepareMusic(dontWait);
+            return;
+        }
+
+        const int delayMs = static_cast<int>(
+            std::ceil(-originalOffset * 1000.f)
+        );
+
+        if (delayMs <= 0) {
+            PlayLayer::prepareMusic(dontWait);
+            return;
+        }
+
+        const int previousDelay = g_audioDelayMs;
+
+        g_audioDelayMs = delayMs;
+        m_levelSettings->m_songOffset = 0.f;
+
+        PlayLayer::prepareMusic(dontWait);
+
+        m_levelSettings->m_songOffset = originalOffset;
+        g_audioDelayMs = previousDelay;
+    }
+};
+
 class $modify(MyFMODAudioEngine, FMODAudioEngine) {
-    FMOD::Sound* preloadMusic(std::string path, bool noRelease, int musicID) {
-        const int delayMs = getAudioDelayMs();
+    FMOD::Sound* preloadMusic(
+        std::string path,
+        bool noRelease,
+        int musicID
+    ) {
+        if (g_audioDelayMs <= 0) {
+            return FMODAudioEngine::preloadMusic(
+                path, noRelease, musicID
+            );
+        }
 
         const std::string fullPath =
             CCFileUtils::sharedFileUtils()->fullPathForFilename(
@@ -25,57 +70,50 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
 
         if (fullPath.empty()) {
             log::error("Failed to resolve music path '{}'", path);
-            return nullptr;
+            return FMODAudioEngine::preloadMusic(
+                path, noRelease, musicID
+            );
         }
 
         const std::string tmpPath = AudioConverter::generateOutputPath(
             path,
-            fmt::format("gd_delayed_{}", delayMs)
+            fmt::format("gd_delayed_{}", g_audioDelayMs)
         );
 
         if (tmpPath.empty()) {
-            log::error("Failed to build temporary output path for '{}'", path);
-            return nullptr;
+            log::error("Failed to generate padded music path");
+            return FMODAudioEngine::preloadMusic(
+                path, noRelease, musicID
+            );
         }
 
         const std::filesystem::path tmpFullPath(tmpPath);
         std::error_code ec;
 
-        const bool delayedExists =
+        const bool paddedExists =
             std::filesystem::exists(tmpFullPath, ec);
 
         if (ec) {
-            log::error("Failed to check delayed file existence: {}", ec.message());
-            return nullptr;
+            log::error("Failed to check padded music file: {}", ec.message());
+            return FMODAudioEngine::preloadMusic(
+                path, noRelease, musicID
+            );
         }
 
-        if (!delayedExists) {
+        if (!paddedExists) {
             auto result = AudioConverter::convert(
                 this->m_system,
                 fullPath,
                 tmpFullPath.string(),
-                static_cast<uint64_t>(delayMs)
+                static_cast<uint64_t>(g_audioDelayMs)
             );
 
             if (!result.ok) {
-                if (result.fmodCode != FMOD_OK) {
-                    log::error(
-                        "Failed to convert delayed audio: {} (FMOD={})",
-                        result.message,
-                        static_cast<int>(result.fmodCode)
-                    );
-                } else {
-                    log::error("Failed to convert delayed audio: {}", result.message);
-                }
+                log::error(
+                    "Failed to pad level music: {}",
+                    result.message
+                );
 
-                return nullptr;
-            }
-        }
-
-        return FMODAudioEngine::preloadMusic(
-            tmpFullPath.string(),
-            noRelease,
-            musicID
-        );
-    }
-};
+                return FMODAudioEngine::preloadMusic(
+                    path, noRelease, musicID
+                );
