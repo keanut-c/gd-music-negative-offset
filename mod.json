@@ -1,42 +1,33 @@
+
 {
-	"geode": "6.2.0",
-	"gd": {
-		"win": "2.2081",
-		"android": "2.2081",
-		"mac": "2.2081",
-		"ios": "2.2091"
-	},
-	"id": "asdalion.music-negative-offset",
-	"name": "Negative Offset / Audio Delay",
-	"version": "v1.0.1",
-	"developer": "asdalion",
-	"description": "Adds a configurable negative offset (audio delay) to level music playback",
-	"links": {
-		"source": "https://github.com/asda1ion/gd-music-negative-offset"
-	},
-	"issues": {
-		"info": "Write your issue here",
-		"url": "https://github.com/asda1ion/gd-music-negative-offset/issues"
-	},
-	"settings": {
-		"audio-delay-ms": {
-			"type": "int",
-			"name": "Audio Delay (MS)",
-			"description": "Constant delay (negative offset) to add to level music playback in milliseconds",
-			"default": 100,
-			"min": 0,
-			"max": 1000
-		}
-	},
-	"dependencies": {
-		"geode.node-ids": ">=1.23.3",
-		"alphalaneous.alphas_geode_utils": ">=1.0.0"
-	},
-	"tags": [
-		"universal",
-		"gameplay",
-		"offline",
-		"enhancement",
-		"music"
-	]
+    "geode": "6.2.0",
+    "gd": {
+        "win": "2.2081",
+        "android": "2.2081",
+        "mac": "2.2081",
+        "ios": "2.2091"
+    },
+    "id": "asdalion.music-negative-offset",
+    "name": "Negative Offset",
+    "version": "v1.1.0",
+    "developer": "asdalion",
+    "description": "Fixes negative song offset playback in Geometry Dash",
+    "links": {
+        "source": "https://github.com/asda1ion/gd-music-negative-offset"
+    },
+    "issues": {
+        "info": "Write your issue here",
+        "url": "https://github.com/asda1ion/gd-music-negative-offset/issues"
+    },
+    "dependencies": {
+        "geode.node-ids": ">=1.23.3",
+        "alphalaneous.alphas_geode_utils": ">=1.0.0"
+    },
+    "tags": [
+        "universal",
+        "gameplay",
+        "offline",
+        "enhancement",
+        "music"
+    ]
 }
